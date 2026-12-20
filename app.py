@@ -148,6 +148,8 @@ st.session_state.setdefault("problem", "")
 st.session_state.setdefault("runs", 0)
 st.session_state.setdefault("last_run", 0.0)
 st.session_state.setdefault("status", "Ready")
+if st.session_state.pop("clear_problem", False):
+    st.session_state.problem = ""
 
 st.title("AI Solution Scoping Assistant")
 st.write(
@@ -203,7 +205,7 @@ with right:
                 st.session_state.runs += 1
                 st.session_state.last_run = now
                 st.session_state.status = "Done"
-                st.session_state.problem = ""
+                st.session_state.clear_problem = True  # cleared on the next run, before the box is drawn
                 st.rerun()
             except Exception as err:
                 print("ASK_MODEL_ERROR:", type(err).__name__, str(err)[:300], flush=True)
