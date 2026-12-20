@@ -97,7 +97,7 @@ def show(text):
 def ask_model(messages):
     client = genai.Client(
         api_key=st.secrets["GEMINI_API_KEY"],
-        http_options=types.HttpOptions(timeout=25000),  # give up after 25 seconds
+        http_options=types.HttpOptions(timeout=40000),  # give up after 40 seconds
     )
     contents = [
         types.Content(
@@ -119,13 +119,14 @@ def ask_model(messages):
                     config=types.GenerateContentConfig(
                         system_instruction=INSTRUCTIONS,
                         max_output_tokens=4096,
+                        thinking_config=types.ThinkingConfig(thinking_level="low"),
                     ),
                 )
                 return reply.text or ""
             except Exception as err:
                 last_err = err
                 print("MODEL_TRY_FAILED:", model_name, type(err).__name__, str(err)[:200], flush=True)
-                busy = any(code in str(err) for code in ("503", "429", "UNAVAILABLE"))
+                busy = any(code in (str(err) + type(err).__name__) for code in ("503", "429", "UNAVAILABLE", "imeout", "DEADLINE"))
                 if not busy:
                     raise
                 time.sleep(3)
