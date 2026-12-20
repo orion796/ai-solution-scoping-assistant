@@ -108,7 +108,7 @@ def ask_model(messages):
     ]
     # Google sometimes answers 503 (busy) or 429 (rate limit).
     # Try the main model, then a backup model, waiting briefly between tries.
-    models = [MODEL, "gemini-3.7-flash"]
+    models = [MODEL, "gemini-3.7-flash", "gemini-3.5-flash-lite"]
     last_err = None
     for model_name in models:
         for attempt in range(1):
