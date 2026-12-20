@@ -103,24 +103,30 @@ def ask_model(messages):
         )
         for m in messages
     ]
-    # Google sometimes answers 503 (busy) or 429 (rate limit). Wait and retry up to 3 times.
-    for attempt in range(3):
-        try:
-            reply = client.models.generate_content(
-                model=MODEL,
-                contents=contents,
-                config=types.GenerateContentConfig(
-                    system_instruction=INSTRUCTIONS,
-                    max_output_tokens=900,
-                ),
-            )
-            return reply.text or ""
-        except Exception as err:
-            busy = any(code in str(err) for code in ("503", "429", "UNAVAILABLE"))
-            if busy and attempt < 2:
-                time.sleep(3 * (attempt + 1))
-                continue
-            raise
+    # Google sometimes answers 503 (busy) or 429 (rate limit).
+    # Try the main model, then a backup model, waiting briefly between tries.
+    models = [MODEL, "gemini-3.7-flash"]
+    last_err = None
+    for model_name in models:
+        for attempt in range(2):
+            try:
+                reply = client.models.generate_content(
+                    model=model_name,
+                    contents=contents,
+                    config=types.GenerateContentConfig(
+                        system_instruction=INSTRUCTIONS,
+                        max_output_tokens=900,
+                    ),
+                )
+                return reply.text or ""
+            except Exception as err:
+                last_err = err
+                print("MODEL_TRY_FAILED:", model_name, type(err).__name__, str(err)[:200], flush=True)
+                busy = any(code in str(err) for code in ("503", "429", "UNAVAILABLE"))
+                if not busy:
+                    raise
+                time.sleep(3)
+    raise last_err
 
 
 def use_example(text):
