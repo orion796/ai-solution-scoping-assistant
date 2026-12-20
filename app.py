@@ -95,7 +95,10 @@ def show(text):
 
 
 def ask_model(messages):
-    client = genai.Client(api_key=st.secrets["GEMINI_API_KEY"])
+    client = genai.Client(
+        api_key=st.secrets["GEMINI_API_KEY"],
+        http_options=types.HttpOptions(timeout=25000),  # give up after 25 seconds
+    )
     contents = [
         types.Content(
             role="user" if m["role"] == "user" else "model",
@@ -108,7 +111,7 @@ def ask_model(messages):
     models = [MODEL, "gemini-3.7-flash"]
     last_err = None
     for model_name in models:
-        for attempt in range(2):
+        for attempt in range(1):
             try:
                 reply = client.models.generate_content(
                     model=model_name,
