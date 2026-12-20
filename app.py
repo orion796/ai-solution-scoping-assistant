@@ -103,15 +103,24 @@ def ask_model(messages):
         )
         for m in messages
     ]
-    reply = client.models.generate_content(
-        model=MODEL,
-        contents=contents,
-        config=types.GenerateContentConfig(
-            system_instruction=INSTRUCTIONS,
-            max_output_tokens=900,
-        ),
-    )
-    return reply.text or ""
+    # Google sometimes answers 503 (busy) or 429 (rate limit). Wait and retry up to 3 times.
+    for attempt in range(3):
+        try:
+            reply = client.models.generate_content(
+                model=MODEL,
+                contents=contents,
+                config=types.GenerateContentConfig(
+                    system_instruction=INSTRUCTIONS,
+                    max_output_tokens=900,
+                ),
+            )
+            return reply.text or ""
+        except Exception as err:
+            busy = any(code in str(err) for code in ("503", "429", "UNAVAILABLE"))
+            if busy and attempt < 2:
+                time.sleep(3 * (attempt + 1))
+                continue
+            raise
 
 
 def use_example(text):
