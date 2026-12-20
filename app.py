@@ -118,7 +118,7 @@ def ask_model(messages):
                     contents=contents,
                     config=types.GenerateContentConfig(
                         system_instruction=INSTRUCTIONS,
-                        max_output_tokens=900,
+                        max_output_tokens=4096,
                     ),
                 )
                 return reply.text or ""
